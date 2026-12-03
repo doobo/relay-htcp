@@ -761,12 +761,14 @@ function renderTraffic(data) {
     : ["日期", "服务端", "路由", "入站", "出站", "合计"];
   $("#traffic-rows").innerHTML = table(headers, rows);
 
-  // Render SVG chart for daily traffic
-  const chartItems = (data.rows || []).map((r) => ({
-    name: isServer ? (labels[r.token] || r.token || "-") : (r.server || "-"),
-    bytes_in: r.bytes_in || 0,
-    bytes_out: r.bytes_out || 0,
-  }));
+  // Render SVG chart for daily traffic. Rows are grouped by token/server AND
+  // route, so the label must carry both parts; otherwise the same token (or
+  // server) using several routes produces indistinguishable bars.
+  const chartItems = (data.rows || []).map((r) => {
+    let name = isServer ? (labels[r.token] || r.token || "-") : (r.server || "-");
+    if (r.route) name += " · " + r.route;
+    return { name, bytes_in: r.bytes_in || 0, bytes_out: r.bytes_out || 0 };
+  });
   renderSVGBarChart($("#traffic-chart"), chartItems, "name", "bytes_in", "bytes_out", "入站", "出站");
 }
 
