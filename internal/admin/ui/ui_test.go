@@ -69,6 +69,13 @@ func TestHandlerServesAssets(t *testing.T) {
 	if csp := w.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "frame-ancestors 'none'") {
 		t.Fatalf("Content-Security-Policy = %q, want frame-ancestors 'none'", csp)
 	}
+	// Cloud Shell / Cloud Workstations need connect-src to redirect to
+	// forwardAuthCookie on a sibling port host; falling back to default-src
+	// 'self' blocks it.
+	csp := w.Header().Get("Content-Security-Policy")
+	if !strings.Contains(csp, "connect-src") || !strings.Contains(csp, "*.cloudshell.dev") {
+		t.Fatalf("Content-Security-Policy = %q, want connect-src with cloudshell", csp)
+	}
 }
 
 func mustRead(t *testing.T, h http.Handler, path string) []byte {
