@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"gopkg.in/yaml.v3"
+
 	"relay-htcp/internal/config"
 )
 
@@ -199,6 +201,82 @@ func TestSTCPEchoTLS(t *testing.T) {
 	defer stopVisitor()
 
 	testSTCPEcho(t, local)
+}
+
+func TestSTCPProviderHotDisableAndEnable(t *testing.T) {
+	serverCfg := stcpServerConfig(5 * time.Second)
+	srv := NewServer(serverCfg, testLogger())
+	ln, err := net.Listen("tcp", serverCfg.Listen)
+	if err != nil {
+		t.Fatal(err)
+	}
+	serverCtx, stopServer := context.WithCancel(context.Background())
+	go srv.ServeListener(serverCtx, ln)
+	defer func() {
+		stopServer()
+		srv.Close()
+		_ = ln.Close()
+	}()
+	waitForAddr(t, ln.Addr().String())
+
+	cfg := stcpClientConfig("http://"+ln.Addr().String(), config.TransportHTTP, false)
+	cfg.Providers = []config.Provider{{Route: "pair", Local: "127.0.0.1:8080", Pool: 1}}
+	if err := cfg.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	p, err := NewPool(cfg, testLogger())
+	if err != nil {
+		t.Fatal(err)
+	}
+	clientCtx, stopClient := context.WithCancel(context.Background())
+	defer func() {
+		p.StopAllProviders()
+		stopClient()
+	}()
+	p.Start(clientCtx)
+	if err := p.StartProviders(clientCtx); err != nil {
+		t.Fatal(err)
+	}
+
+	waitQueued := func(want int) {
+		t.Helper()
+		deadline := time.Now().Add(3 * time.Second)
+		for time.Now().Before(deadline) {
+			if got := srv.stcp.busyProvider("pair"); got == want {
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		t.Fatalf("queued providers = %d, want %d", srv.stcp.busyProvider("pair"), want)
+	}
+	waitQueued(1)
+
+	applyDisabled := func(disabled bool) {
+		t.Helper()
+		updated := *cfg
+		updated.Providers = append([]config.Provider(nil), cfg.Providers...)
+		updated.Providers[0].Disabled = disabled
+		data, err := yaml.Marshal(&updated)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := p.ApplyConfigYAML(string(data)); err != nil {
+			t.Fatal(err)
+		}
+		cfg = &updated
+	}
+
+	applyDisabled(true)
+	waitQueued(0)
+	if p.providerActive(cfg.Providers[0].Key()) {
+		t.Fatal("disabled provider still has workers")
+	}
+
+	applyDisabled(false)
+	waitQueued(1)
+	if !p.providerActive(cfg.Providers[0].Key()) {
+		t.Fatal("re-enabled provider has no workers")
+	}
 }
 
 // TestSTCPVisitorWithoutProvider verifies the visitor gets a clean 503 when no

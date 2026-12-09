@@ -137,10 +137,11 @@ type ClientStatus struct {
 
 // ProviderStat is one configured stcp provider entry.
 type ProviderStat struct {
-	Route   string   `json:"route"`
-	Local   string   `json:"local"`
-	Servers []string `json:"servers"`
-	Pool    int      `json:"pool"`
+	Route    string   `json:"route"`
+	Local    string   `json:"local"`
+	Servers  []string `json:"servers"`
+	Pool     int      `json:"pool"`
+	Disabled bool     `json:"disabled,omitempty"`
 }
 
 // ServerStat is one configured tunnel server and its pool state.

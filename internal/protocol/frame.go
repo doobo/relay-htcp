@@ -50,6 +50,10 @@ const (
 	// MaxPayload is the largest payload a single frame may carry. It keeps a
 	// full frame close to the 16 KiB HTTP/2 DATA frame size.
 	MaxPayload = 16383
+	// readerBufferSize bounds per-stream read-ahead. Keep it at 32 KiB: large
+	// enough to batch multiple tunnel frames while limiting memory for pools
+	// with many long-lived idle STCP streams.
+	readerBufferSize = 32 * 1024
 )
 
 // Protocol errors.
@@ -116,7 +120,7 @@ type Reader struct {
 func NewReader(r io.Reader) *Reader {
 	br, ok := r.(*bufio.Reader)
 	if !ok {
-		br = bufio.NewReaderSize(r, 64*1024)
+		br = bufio.NewReaderSize(r, readerBufferSize)
 	}
 	return &Reader{r: br}
 }

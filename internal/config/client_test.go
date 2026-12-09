@@ -3,6 +3,8 @@ package config
 import (
 	"strings"
 	"testing"
+
+	"gopkg.in/yaml.v3"
 )
 
 func multiServerClient() *ClientConfig {
@@ -245,6 +247,22 @@ func TestClientProviders(t *testing.T) {
 	}
 	if got, want := cfg.Providers[0].Key(), "h2\x00127.0.0.1:8080"; got != want {
 		t.Fatalf("key = %q, want %q", got, want)
+	}
+	if cfg.Providers[0].Disabled {
+		t.Fatal("provider should be enabled by default")
+	}
+
+	cfg.Providers[0].Disabled = true
+	data, err := yaml.Marshal(cfg.Providers[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var decoded Provider
+	if err := yaml.Unmarshal(data, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	if !decoded.Disabled {
+		t.Fatal("disabled provider flag did not survive YAML round trip")
 	}
 
 	bad := multiServerClient()

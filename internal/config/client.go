@@ -200,6 +200,9 @@ type Provider struct {
 	// UseProxy makes this client dial Local through the outbound proxy
 	// (proxy.enabled must be true). Other providers dial directly.
 	UseProxy bool `yaml:"use_proxy,omitempty"`
+	// Disabled keeps this provider configured but does not open STCP streams.
+	// It defaults to false so existing configs continue to provide the service.
+	Disabled bool `yaml:"disabled,omitempty"`
 }
 
 // Key identifies a provider entry for hot-apply reconciliation.

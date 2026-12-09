@@ -559,11 +559,12 @@ function renderStatus(st) {
         ])) +
       ((c.providers || []).length
         ? "<h3 class='muted' style='margin:14px 0 6px'>STCP 提供端</h3>" +
-          table(["路由", "本地服务", "服务端", "并发流"],
+          table(["路由", "本地服务", "服务端", "并发流", "状态"],
             (c.providers || []).map((p) => [
               esc(p.route), esc(p.local),
               (p.servers && p.servers.length) ? esc(p.servers.join(", ")) : "全部",
               String(p.pool),
+              p.disabled ? "已停用" : "启用",
             ]))
         : "") +
       "<h3 class='muted' style='margin:14px 0 6px'>本地监听</h3>" +

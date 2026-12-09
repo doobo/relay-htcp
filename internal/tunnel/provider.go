@@ -40,6 +40,9 @@ type providerState struct {
 // StartProvider starts the provider workers for one config entry. It returns
 // an error when the same route/local is already running or no server matches.
 func (p *Pool) StartProvider(ctx context.Context, pr config.Provider) error {
+	if pr.Disabled {
+		return nil
+	}
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -97,6 +100,9 @@ func (p *Pool) StopAllProviders() {
 // StartProviders starts every configured provider that is not running yet.
 func (p *Pool) StartProviders(ctx context.Context) error {
 	for _, pr := range p.cfgGet().Providers {
+		if pr.Disabled {
+			continue
+		}
 		if p.providerActive(pr.Key()) {
 			continue
 		}

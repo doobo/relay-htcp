@@ -72,7 +72,7 @@ func (p *Pool) Status() admin.Status {
 	p.lmu.Unlock()
 	for _, pr := range cfg.Providers {
 		st.Client.Providers = append(st.Client.Providers, admin.ProviderStat{
-			Route: pr.Route, Local: pr.Local,
+			Route: pr.Route, Local: pr.Local, Disabled: pr.Disabled,
 			Servers: append([]string(nil), pr.Servers...), Pool: pr.Pool,
 		})
 	}
@@ -301,6 +301,7 @@ func (p *Pool) ConfigFormSchema() admin.FormSchema {
 							Help: "留空 = 全部服务端"},
 						{Path: "pool", Label: "并发流", Type: admin.FormNumber, Help: "每条流服务一个访问连接；默认 2"},
 						{Path: "use_proxy", Label: "走代理", Type: admin.FormBool, Help: "提供端拨号本地服务时经过出口代理（需先启用上面的代理）"},
+						{Path: "disabled", Label: "停用", Type: admin.FormBool, Help: "勾选后停止提供此 STCP 服务；默认启用"},
 					}},
 			},
 		},

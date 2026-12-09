@@ -54,6 +54,13 @@ func TestMaxPayloadFrame(t *testing.T) {
 	}
 }
 
+func TestReaderBufferSize(t *testing.T) {
+	rd := NewReader(bytes.NewReader(nil))
+	if got := rd.r.Size(); got != readerBufferSize {
+		t.Fatalf("reader buffer size = %d, want %d", got, readerBufferSize)
+	}
+}
+
 func TestEncodeRejectsOversized(t *testing.T) {
 	f := &Frame{Type: TypeData, Payload: make([]byte, MaxPayload+1)}
 	if err := f.Encode(io.Discard); !errors.Is(err, ErrPayloadTooBig) {

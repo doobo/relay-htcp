@@ -126,3 +126,36 @@ func TestClientListenerServersDropdown(t *testing.T) {
 		t.Fatalf("listeners.servers options = %v", col.Options)
 	}
 }
+
+func TestClientProviderDisableCheckbox(t *testing.T) {
+	cfg := &config.ClientConfig{
+		Auth:    config.ClientAuth{Token: "token"},
+		Servers: []config.ServerEndpoint{{Name: "primary", URL: "http://127.0.0.1:1"}},
+		Providers: []config.Provider{{
+			Route: "service", Local: "127.0.0.1:8080", Servers: []string{"primary"},
+		}},
+	}
+	if err := cfg.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	pool, err := NewPool(cfg, testLogger())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, section := range pool.ConfigFormSchema().Sections {
+		if section.Key != "providers" {
+			continue
+		}
+		for _, field := range section.Fields {
+			if field.Path != "providers" {
+				continue
+			}
+			for _, column := range field.Columns {
+				if column.Path == "disabled" && column.Type == admin.FormBool && column.Label == "停用" {
+					return
+				}
+			}
+		}
+	}
+	t.Fatal("STCP provider table is missing the disable checkbox")
+}
