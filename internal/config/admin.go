@@ -35,9 +35,11 @@ func (a *AdminConfig) finalize() {
 	if a.Listen == "" {
 		a.Listen = "127.0.0.1:8080"
 	}
+	a.DBPath = normalizePathSeparators(a.DBPath)
 	if a.DBPath == "" {
 		a.DBPath = filepath.Join("data", "admin.db")
 	}
+	a.KeyFile = normalizePathSeparators(a.KeyFile)
 	if a.KeyFile == "" {
 		a.KeyFile = a.DBPath + ".key"
 	}
@@ -53,6 +55,18 @@ func (a *AdminConfig) finalize() {
 		// login, and the panel's IP Access page can tighten this at runtime.
 		a.AllowedCIDRs = []string{"0.0.0.0/0", "::/0"}
 	}
+}
+
+// normalizePathSeparators rewrites Windows-style backslashes to the OS
+// separator. On POSIX a backslash is an ordinary filename character, so
+// "data\admin.db" copied from a Windows config would otherwise create a single
+// file with a literal backslash in the working directory instead of a file in
+// the data directory. On Windows the input is already valid and left alone.
+func normalizePathSeparators(p string) string {
+	if filepath.Separator == '\\' || !strings.ContainsRune(p, '\\') {
+		return p
+	}
+	return strings.ReplaceAll(p, "\\", string(filepath.Separator))
 }
 
 // normalizeAdminPath turns "" into "/admin" in shared mode (root would hide

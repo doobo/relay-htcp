@@ -53,6 +53,22 @@ func TestAdminPathNormalization(t *testing.T) {
 	}
 }
 
+func TestAdminDBPathNormalizesWindowsSeparators(t *testing.T) {
+	cfg := minimalServerConfig()
+	cfg.Admin.Enabled = true
+	cfg.Admin.DBPath = `data\client-admin.db`
+	if err := cfg.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	want := filepath.Join("data", "client-admin.db")
+	if cfg.Admin.DBPath != want {
+		t.Fatalf("db path = %q, want %q", cfg.Admin.DBPath, want)
+	}
+	if cfg.Admin.KeyFile != want+".key" {
+		t.Fatalf("key file = %q, want %q", cfg.Admin.KeyFile, want+".key")
+	}
+}
+
 func TestAdminSharedRejectsRootAndTunnelPaths(t *testing.T) {
 	for _, path := range []string{"/", "/tunnel", "/stream", "/health"} {
 		cfg := minimalServerConfig()

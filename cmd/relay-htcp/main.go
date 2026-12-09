@@ -101,6 +101,9 @@ func openAdmin(ac config.AdminConfig, provider admin.Provider, configPath string
 	if err := store.Migrate(); err != nil {
 		fatal(err)
 	}
+	// Relative paths resolve against the working directory, not the config
+	// file, so print the absolute database location once at startup.
+	log.Info("admin database opened", "db", store.Path(), "key", store.KeyPath())
 
 	password := ac.DefaultPassword
 	seeded := false
